@@ -1036,6 +1036,7 @@ $('#exp').onclick = async () => {
   if (!real().length) { toast('Пока нечего сохранять'); return; }
   const name = `zakup-${today()}.json`, data = backupText();
   if (dl) { try { await dl.save({filename:name, data}); toast('Файл сохранён'); } catch(e) { toast('Файл не сохранён. Попробуйте «Скопировать текстом».'); } return; }
+  if (isNative) { try { const r = await window.Capacitor.registerPlugin('SaveFile').share({filename:name, data}); if (r && r.completed) toast('Копия сохранена'); } catch(e) { toast('Файл не сохранён. Попробуйте «Скопировать текстом».'); } return; }
   try {
     const file = new File([data], name, {type:'application/json'});
     if (navigator.canShare && navigator.canShare({files:[file]}) && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { await navigator.share({files:[file], title:'Копия: Закуп'}); return; }
@@ -1203,7 +1204,8 @@ function start(hot){
 }
 /* ---------- installable app ---------- */
 let installEvt = null;
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const isStandalone = () => isNative || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isFramed = (() => { try { return window.top !== window; } catch(e) { return true; } })();
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const hideInstall = () => { try { return localStorage.getItem('produkty.noinstall') === '1'; } catch(e) { return false; } };

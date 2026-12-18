@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.hfsmd.zakup",
+  "appName": "Закуп",
+  "webDir": "www",
+  "backgroundColor": "#f3f2ec",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true
+  }
+}

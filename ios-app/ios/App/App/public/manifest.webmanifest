@@ -1,0 +1,17 @@
+{
+  "name": "Закуп — учёт продуктов",
+  "short_name": "Закуп",
+  "description": "Учёт покупок продуктов: что купили, сколько потратили и как меняются цены.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f2ec",
+  "theme_color": "#1f4d36",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
