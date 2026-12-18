@@ -278,6 +278,31 @@ dialog::backdrop{background:#0009}
 .irow b{font-weight:600;white-space:nowrap}
 .irow small{grid-column:2/4}
 
+
+/* receipt scan */
+.scanbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:1.5px dashed var(--line);background:transparent;border-radius:14px;padding:12px 14px;min-height:60px;color:var(--ink)}
+.scanbtn:hover{border-color:var(--brandText);background:var(--brand2)}
+.scanbtn svg{width:30px;height:30px;color:var(--brandText);flex:none}
+.scanbtn b{display:block;font-weight:600}
+.scanbtn small{display:block}
+.scanok{background:var(--brand2);color:var(--brandText);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500}
+.scanok.warn{background:color-mix(in srgb,var(--warn) 16%,var(--surface));color:var(--ink)}
+dialog.scanner{width:100%;max-width:520px;height:100dvh;max-height:100dvh;margin:auto;border-radius:0;background:#0d0f0c;color:#fff}
+@media(min-width:600px){dialog.scanner{height:auto;max-height:92dvh;border-radius:22px}}
+.scan-in{display:flex;flex-direction:column;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));height:100%}
+.scan-top{display:flex;justify-content:space-between;align-items:center}
+.scan-top b{font-size:18px}
+.scan-top .icon-btn{color:#fff}
+.scan-view{position:relative;flex:1;min-height:280px;border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center}
+.scan-view video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.scan-frame{position:relative;width:min(64vw,260px);aspect-ratio:1;border-radius:18px;box-shadow:0 0 0 2000px #0000008c;outline:3px solid #fff}
+.scan-status{text-align:center;font-size:16px;min-height:48px}
+.scan-alt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.scan-alt .btn{background:#ffffff1a;border-color:#ffffff33;color:#fff}
+.scan-paste{display:flex;gap:8px}
+.scan-paste[hidden]{display:none}
+.scan-paste input{background:#ffffff14;border-color:#ffffff33;color:#fff}
+
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:none;gap:12px;align-items:center;z-index:20;max-width:92vw;box-shadow:0 8px 30px #0000004d;font-weight:500}
 .toast.on{display:flex}
 .toast button{background:transparent;color:var(--bg);border:0;font-weight:600;min-height:40px;padding:0 12px;text-decoration:underline}
@@ -385,6 +410,13 @@ body[data-s=add] .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 </div>
 
 <dialog id="sheet" class="sheet"><div class="dlg-in" id="sheetIn"></div></dialog>
+<dialog id="scan" class="scanner"><div class="scan-in">
+ <div class="scan-top"><b>Сканирование чека</b><button class="icon-btn" data-scan-close aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="scan-view"><video id="scanVideo" playsinline muted autoplay></video><div class="scan-frame"></div></div>
+ <p class="scan-status" id="scanStatus" role="status">Наведите камеру на QR-код внизу чека</p>
+ <div class="scan-alt"><label class="btn">Выбрать фото чека<input type="file" accept="image/*" id="scanFile" hidden></label><button type="button" class="btn" data-scan-paste>Вставить ссылку</button></div>
+ <div class="scan-paste" id="scanPaste" hidden><input id="scanUrl" inputmode="url" placeholder="Ссылка из QR-кода чека" aria-label="Ссылка из QR-кода чека"><button type="button" class="btn pri" data-scan-go>Загрузить</button></div>
+</div></dialog>
 <dialog id="dlg"><div class="dlg-in" id="dlgIn"></div></dialog>
 <div class="toast" id="toast" role="status"><span id="toastText"></span><button id="toastBtn">Отменить</button></div>
 
@@ -666,7 +698,7 @@ $('#sheet').addEventListener('click', e => {
 
 /* ---------- form ---------- */
 let form = null, backTo = 'home';
-const blankForm = () => ({editId:null, date:today(), store:'', mode:'items', items:[], sum:'', sumCat:'Другое', note:''});
+const blankForm = () => ({editId:null, date:today(), store:'', mode:'items', items:[], sum:'', sumCat:'Другое', note:'', receipt:'', orgId:'', scanNote:'', scanWarn:false});
 const newItem = name => { const k = knownItem(name); return {name, qty: '1', unit: k?.unit || 'шт', price: k ? String(k.price) : '', cat: k?.cat || guessCat(name)}; };
 function knownItem(name){
   const n = String(name).trim().toLowerCase(); if (!n) return null;
@@ -674,13 +706,13 @@ function knownItem(name){
   for (const p of st.purchases) for (const it of p.items) if (!it.quick && (it.name||'').trim().toLowerCase() === n && p.date >= bd) { best = it; bd = p.date; }
   return best;
 }
-const GUESS = [['Овощи и фрукты',/(помид|огур|картоф|лук|морков|капуст|яблок|банан|апельс|лимон|груш|виноград|зелен|перец|чеснок|свекл|фрукт|овощ)/],['Мясо и рыба',/(мяс|кур|говяд|свин|баран|фарш|рыб|колбас|сосис|филе|печен)/],['Молочное и яйца',/(молок|кефир|творог|сыр|сметан|йогур|масло слив|яйц|айран|курт)/],['Хлеб и выпечка',/(хлеб|батон|лепёш|лепеш|булк|багет|выпеч|лаваш)/],['Бакалея',/(греч|рис|макар|мука|сахар|соль|масло|круп|чай|овсян)/],['Напитки',/(вода|сок|кофе|напит|лимонад|газир)/],['Сладкое и снеки',/(шокол|конфет|печень|торт|чипс|орех|мороженое)/],['Заморозка',/(пельмен|заморож|вареник|манты)/],['Бытовое',/(средств|порош|мыло|бумаг|салфет|губк|пакет|шампун)/]];
+const GUESS = [['Сладкое и снеки',/(шокол|конфет|печень|торт|чипс|орех|морожен|батончи|snickers|mars|twix|kitkat|вафл|зефир|мармелад|сухар|кекс|пирожн)/],['Овощи и фрукты',/(помид|томат|огур|картоф|лук|морков|капуст|яблок|банан|апельс|мандарин|лимон|груш|виноград|зелен|укроп|петруш|перец|чеснок|свекл|фрукт|овощ|киви|авокадо)/],['Мясо и рыба',/(мяс|кур|цыпл|говяд|свин|баран|конин|фарш|рыб|колбас|сосис|сардел|филе|печень говяж|бекон|ветчин)/],['Молочное и яйца',/(молок|сүт|кефир|творог|сүзбе|сыр|сметан|қаймақ|йогур|масло слив|яйц|жұмыртқа|айран|курт|ряженк|снежок)/],['Хлеб и выпечка',/(хлеб|нан|батон\b|батон |лепёш|лепеш|булк|багет|выпеч|лаваш|баурсак)/],['Заморозка',/(пельмен|заморож|вареник|манты)/],['Бакалея',/(греч|рис|макар|мука|сахар|соль|масло|круп|чай|овсян|спагет|вермиш|консерв|майонез|кетчуп|соус)/],['Напитки',/(вода|сок|кофе|напит|лимонад|газир|кола|cola|пиво|компот)/],['Бытовое',/(средств|порош|мыло|бумаг|салфет|губк|пакет|шампун|зубн|туалет)/]];
 const guessCat = name => { const n = String(name).toLowerCase(); for (const [c,re] of GUESS) if (re.test(n)) return c; return 'Другое'; };
 
 function openForm(p, dup){
   form = blankForm();
   if (p) {
-    form.editId = dup ? null : p.id; form.date = dup ? today() : p.date; form.store = p.store || '';
+    form.editId = dup ? null : p.id; form.date = dup ? today() : p.date; form.store = p.store || ''; if (!dup && p.receipt) form.receipt = p.receipt;
     if (p.items.length === 1 && p.items[0].quick) { form.mode = 'sum'; form.sum = String(p.items[0].price); form.sumCat = p.items[0].cat; form.note = p.items[0].name === 'Покупка без деталей' ? '' : p.items[0].name; }
     else form.items = p.items.map(it => ({name:it.name, qty:String(it.qty), unit:it.unit, price:String(it.price), cat:it.cat}));
   }
@@ -728,6 +760,7 @@ function renderForm(){
    </div>
    <div class="block">
     <h2><span class="n">2</span>Что купили</h2>
+    ${f.scanNote ? `<div class="scanok${f.scanWarn?' warn':''}">${esc(f.scanNote)}</div>` : `<button type="button" class="scanbtn" data-act="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="7.5" y="7.5" width="3.5" height="3.5" rx=".5"/><rect x="13" y="7.5" width="3.5" height="3.5" rx=".5"/><rect x="7.5" y="13" width="3.5" height="3.5" rx=".5"/><path d="M13 13h1.5v1.5M16.5 16.5V15M13 16.5h1.5"/></svg><span><b>Сканировать QR-код с чека</b><small>Продукты, цены и магазин заполнятся сами</small></span></button>`}
     <div class="seg" role="group" aria-label="Способ записи">
      <button type="button" data-mode="items" aria-pressed="${f.mode==='items'}">По продуктам</button>
      <button type="button" data-mode="sum" aria-pressed="${f.mode==='sum'}">Только сумма чека</button>
@@ -800,6 +833,7 @@ $('#fbody').addEventListener('click', e => {
   if (d.date) { form.date = d.date; saveDraft(); renderForm(); }
   else if (d.store !== undefined) { form.store = d.store; saveDraft(); renderForm(); }
   else if (d.mode) { form.mode = d.mode; saveDraft(); renderForm(); }
+  else if (d.act === 'scan') openScanner();
   else if (d.act === 'additem') addItem($('#newname').value);
   else if (d.quick) addItem(d.quick);
   else if (d.rm !== undefined) { const [it] = form.items.splice(+d.rm, 1); saveDraft(); renderForm(); toast(`«${it.name}» убран`, () => { form.items.splice(+d.rm, 0, it); saveDraft(); renderForm(); }); }
@@ -827,7 +861,8 @@ $('#f').addEventListener('submit', e => {
   }
   const wasDemo = isDemo();
   if (wasDemo) st.purchases = st.purchases.filter(p => !p.demo);
-  const rec = {id: f.editId || uid(), date: f.date || today(), store: f.store.trim(), items, created: Date.now()};
+  const rec = {id: f.editId || uid(), date: f.date || today(), store: f.store.trim(), items, created: Date.now(), ...(f.receipt ? {receipt: f.receipt} : {})};
+  if (f.orgId && rec.store) { st.storeAliases = st.storeAliases || {}; st.storeAliases[f.orgId] = rec.store; }
   const i = f.editId ? st.purchases.findIndex(p => p.id === f.editId) : -1;
   if (i >= 0) { rec.created = st.purchases[i].created; st.purchases[i] = rec; } else st.purchases.push(rec);
   save(); clearDraft(); form = blankForm();
@@ -840,6 +875,146 @@ $('#fback').onclick = () => {
   if (formDirty()) ask(form.editId ? 'Выйти без сохранения изменений?' : 'Выйти? Введённая покупка не сохранится.', go, 'Выйти', 'Продолжить ввод');
   else go();
 };
+
+/* ---------- receipt QR ---------- */
+// Адрес посредника (функция на Vercel, репозиторий hfsmd/produkty-cheki), который берёт чек у ОФД.
+// Пусто — из QR загружаются только сумма и дата.
+const RECEIPT_PROXY = 'https://produkty-cheki.vercel.app/api/receipt';
+const UNIT_MAP = {'шт':'шт','штука':'шт','кг':'кг','килограмм':'кг','г':'г','гр':'г','грамм':'г','л':'л','литр':'л','уп':'уп','упак':'уп','упаковка':'уп'};
+let scanStream = null, scanTimer = null, scanBusy = false, detector = null, jsQRp = null;
+function parseReceiptUrl(text){
+  let u; try { u = new URL(String(text).trim().replace(/&amp;/g,'&')); } catch(e) { return null; }
+  const g = k => (u.searchParams.get(k) || '').trim();
+  const i = g('i'), f = g('f'), s = g('s'), t = g('t');
+  if (!/^\d+$/.test(i) || !/^\d+$/.test(f)) return null;
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(t);
+  return {host: u.hostname.toLowerCase(), i, f, s, t, sum: num(s), date: m ? `${m[1]}-${m[2]}-${m[3]}` : '', key: `${f}-${i}`};
+}
+function cleanName(n){
+  const parts = String(n || '').split(' - ').map(x => x.trim()).filter(Boolean);
+  let s = (parts.length >= 2 ? parts[1] : parts[0] || '').replace(/\s+/g,' ').trim();
+  return (s[0] ? s[0].toUpperCase() + s.slice(1) : s).slice(0, 80);
+}
+function cleanOrg(o){
+  o = String(o || '');
+  const q = /["«“]([^"»”]+)["»”]/.exec(o);
+  let s = q ? q[1] : o.replace(/товарищество с ограниченной ответственностью|индивидуальный предприниматель|акционерное общество|филиал|\bТОО\b|\bИП\b|\bАО\b/gi, '');
+  s = s.replace(/\s+/g,' ').trim();
+  if (s && s === s.toUpperCase()) s = s.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+  return s.slice(0, 60);
+}
+async function fetchReceipt(r){
+  if (!RECEIPT_PROXY || r.host !== 'consumer.oofd.kz') return null;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const q = new URLSearchParams({i:r.i, f:r.f, s:r.s, t:r.t});
+    const res = await fetch(`${RECEIPT_PROXY}?${q}`, {signal: ctl.signal});
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && d.ticket && Array.isArray(d.ticket.items) ? d : null;
+  } catch(e) { return null; } finally { clearTimeout(tm); }
+}
+function applyReceipt(r, d){
+  form.receipt = r.key; form.date = r.date || form.date || today();
+  const items = [];
+  if (d) {
+    const t = d.ticket, units = d.measureUnits || {};
+    for (const x of t.items) {
+      const c = x.commodity; if (!c || !c.name) continue;
+      const name = cleanName(c.name), qty = num(c.quantity) || 1, sum = num(c.sum);
+      let price = num(c.price); if (qty && Math.abs(qty*price - sum) > 0.01) price = r2(sum/qty);
+      const u = String(units[c.measureUnitCode] || '').trim().toLowerCase().replace(/\.$/,'');
+      const k = knownItem(name);
+      items.push({name, qty: String(qty), unit: UNIT_MAP[u] || 'шт', price: String(price), cat: k?.cat || (guessCat(name) !== 'Другое' ? guessCat(name) : guessCat(c.name))});
+    }
+    if (t.transactionDate) form.date = String(t.transactionDate).slice(0,10);
+    form.orgId = String(d.orgId || '');
+    form.store = (st.storeAliases || {})[form.orgId] || cleanOrg(d.orgTitle) || form.store;
+  }
+  if (items.length) {
+    form.mode = 'items'; form.items = items; form.scanWarn = false;
+    const tot = items.reduce((a,it) => a + lineSum(it), 0);
+    form.scanNote = `Заполнено по чеку: ${items.length} ${plural(items.length,'продукт','продукта','продуктов')} на ${money(tot)}. Проверьте названия и категории, затем сохраните.`;
+  } else {
+    form.mode = 'sum'; form.sum = String(r.sum || ''); form.scanWarn = true;
+    form.scanNote = r.host !== 'consumer.oofd.kz'
+      ? 'Из QR-кода взяты сумма и дата. Список продуктов от оператора этого чека пока не загружается — при желании впишите их вручную.'
+      : 'Из QR-кода взяты сумма и дата. Список продуктов загрузить не удалось (нет интернета или сервис чеков недоступен).';
+  }
+  saveDraft(); renderForm();
+}
+function setScanStatus(t){ $('#scanStatus').textContent = t; }
+function loadJsQR(){
+  if (window.jsQR) return Promise.resolve(window.jsQR);
+  return jsQRp ||= new Promise(res => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; sc.onload = () => res(window.jsQR || null); sc.onerror = () => { jsQRp = null; res(null); }; document.head.append(sc); });
+}
+async function decodeFrom(src, w, h){
+  if ('BarcodeDetector' in window) {
+    try { detector ||= new BarcodeDetector({formats:['qr_code']}); const found = await detector.detect(src); return found[0]?.rawValue || null; } catch(e) {}
+  }
+  const jsQR = await loadJsQR(); if (!jsQR || !w || !h) return null;
+  const k = Math.min(1, 900 / Math.max(w, h)), cw = Math.round(w*k), ch = Math.round(h*k);
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const cx = cv.getContext('2d', {willReadFrequently:true}); cx.drawImage(src, 0, 0, cw, ch);
+  const res = jsQR(cx.getImageData(0,0,cw,ch).data, cw, ch, {inversionAttempts:'attemptBoth'});
+  return res?.data || null;
+}
+function stopCamera(){ clearTimeout(scanTimer); scanTimer = null; scanStream?.getTracks().forEach(t => t.stop()); scanStream = null; const v = $('#scanVideo'); if (v) v.srcObject = null; }
+async function openScanner(){
+  scanBusy = false; $('#scanPaste').hidden = true; $('#scanUrl').value = '';
+  setScanStatus('Наведите камеру на QR-код внизу чека');
+  const d = $('#scan'); try { d.showModal(); } catch(e) { d.setAttribute('open',''); }
+  if (!navigator.mediaDevices?.getUserMedia) { setScanStatus('Камера недоступна в этом браузере. Выберите фото чека или вставьте ссылку.'); return; }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 1280}}, audio: false});
+    if (!d.open) { stopCamera(); return; }
+    const v = $('#scanVideo'); v.srcObject = scanStream; await v.play().catch(()=>{});
+    const tick = async () => {
+      if (!scanStream || scanBusy) return;
+      if (v.readyState >= 2) { const txt = await decodeFrom(v, v.videoWidth, v.videoHeight).catch(() => null); if (txt) return handleQR(txt); }
+      scanTimer = setTimeout(tick, 250);
+    };
+    tick();
+  } catch(e) {
+    setScanStatus(e && e.name === 'NotAllowedError' ? 'Нет доступа к камере. Разрешите его в настройках браузера для этого сайта или выберите фото чека.' : 'Не удалось включить камеру. Выберите фото чека или вставьте ссылку.');
+  }
+}
+function closeScanner(){ stopCamera(); try { $('#scan').close(); } catch(e) { $('#scan').removeAttribute('open'); } }
+async function handleQR(text){
+  if (scanBusy) return; scanBusy = true;
+  const r = parseReceiptUrl(text);
+  if (!r) {
+    setScanStatus('Это не QR-код кассового чека. Наведите камеру на QR-код внизу чека.');
+    scanBusy = false; if (scanStream) scanTimer = setTimeout(() => openLoop(), 1500); return;
+  }
+  stopCamera();
+  const dup = st.purchases.find(p => p.receipt === r.key && !p.demo && p.id !== form.editId);
+  const go = async () => {
+    setScanStatus('Чек найден. Загружаем список продуктов…');
+    const d = await fetchReceipt(r);
+    closeScanner(); applyReceipt(r, d);
+    toast(d ? 'Чек загружен' : 'Записаны сумма и дата из чека');
+  };
+  if (dup) { closeScanner(); ask(`Этот чек уже добавлен: ${dup.store || 'покупка'} от ${shortDate(dup.date)} на ${money(ptotal(dup))}. Добавить его ещё раз?`, async () => { try { $('#scan').showModal(); } catch(e){} await go(); }, 'Добавить ещё раз'); return; }
+  await go();
+}
+function openLoop(){ scanBusy = false; const v = $('#scanVideo'); if (!scanStream) return; const tick = async () => { if (!scanStream || scanBusy) return; if (v.readyState >= 2) { const txt = await decodeFrom(v, v.videoWidth, v.videoHeight).catch(() => null); if (txt) return handleQR(txt); } scanTimer = setTimeout(tick, 250); }; tick(); }
+$('#scan').addEventListener('click', e => {
+  if (e.target.closest('[data-scan-close]')) closeScanner();
+  if (e.target.closest('[data-scan-paste]')) { $('#scanPaste').hidden = false; $('#scanUrl').focus(); }
+  if (e.target.closest('[data-scan-go]')) { const v = $('#scanUrl').value.trim(); if (v) { scanBusy = false; handleQR(v); } }
+});
+$('#scan').addEventListener('close', stopCamera);
+$('#scanUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#scan [data-scan-go]').click(); } });
+$('#scanFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  setScanStatus('Ищем QR-код на фото…');
+  try {
+    const bmp = await createImageBitmap(file);
+    const txt = await decodeFrom(bmp, bmp.width, bmp.height);
+    if (txt) { scanBusy = false; handleQR(txt); } else setScanStatus('На фото не нашёлся QR-код. Снимите его крупнее и ровнее или вставьте ссылку.');
+  } catch(err) { setScanStatus('Не удалось открыть фото. Попробуйте другое.'); }
+});
 
 /* ---------- settings ---------- */
 let dl = null;
@@ -865,7 +1040,7 @@ function doImport(text){
   let d; try { d = JSON.parse(text); } catch(e) { toast('Это не похоже на резервную копию'); return; }
   const arr = Array.isArray(d) ? d : d?.purchases;
   if (!Array.isArray(arr)) { toast('В копии нет покупок'); return; }
-  const clean = arr.filter(p => p && typeof p.date === 'string' && Array.isArray(p.items)).map(p => ({id: String(p.id||uid()), date: p.date.slice(0,10), store: String(p.store||''), created: +p.created||Date.now(),
+  const clean = arr.filter(p => p && typeof p.date === 'string' && Array.isArray(p.items)).map(p => ({id: String(p.id||uid()), date: p.date.slice(0,10), store: String(p.store||''), created: +p.created||Date.now(), ...(p.receipt ? {receipt: String(p.receipt)} : {}),
     items: p.items.map(it => ({name:String(it.name||''), qty:num(it.qty)||1, unit:String(it.unit||'шт'), price:num(it.price), cat:String(it.cat||'Другое'), ...(it.quick?{quick:true}:{})}))}));
   ask(`В копии ${clean.length} ${plural(clean.length,'покупка','покупки','покупок')}. Добавить их к записям на этом устройстве? Одинаковые записи не задвоятся.`, () => {
     st.purchases = st.purchases.filter(p=>!p.demo);
