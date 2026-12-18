@@ -1,6 +1,6 @@
 // Кэш приложения: чтобы оно открывалось без интернета.
 // При изменении файлов увеличьте номер версии.
-const V = 'produkty-v3';
+const V = 'produkty-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {

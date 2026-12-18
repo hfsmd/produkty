@@ -273,6 +273,14 @@ dialog::backdrop{background:#0009}
 .dlg-in .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .dlg-in .acts .btn{flex:1 1 auto}
 .sheet .tot{font-size:32px;font-weight:700}
+.wn-ver{display:inline-block;font-size:13px;font-weight:600;color:var(--brandText);background:var(--brand2);border-radius:99px;padding:3px 10px;margin-bottom:6px}
+.wn-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.wn-list li{display:grid;gap:2px;padding-left:18px;position:relative}
+.wn-list li::before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;border-radius:50%;background:var(--brandText)}
+.wn-list span{font-size:14px;color:var(--mute)}
+.wn-old{border-top:1px solid var(--line);padding-top:12px}
+.wn-old h3{font-size:15px;margin-bottom:8px}
+.about{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .irow{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
 .irow i{width:10px;height:10px;border-radius:3px;background:var(--c);align-self:center}
 .irow b{font-weight:600;white-space:nowrap}
@@ -394,6 +402,10 @@ body[data-s=add] .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
        <label class="fl">Выбрать файл копии<input type="file" id="impfile" accept=".json,application/json,text/plain"></label>
        <label class="fl" style="margin-top:10px">или вставить текст копии<textarea id="imptext" placeholder="Вставьте сюда скопированный текст"></textarea></label>
        <button class="btn" id="impgo" style="margin-top:10px">Восстановить из текста</button>
+      </div>
+      <div class="card about">
+       <div><h2 style="margin-bottom:4px">О приложении</h2><p class="hint" id="verline"></p></div>
+       <button class="btn" data-act="whatsnew">Что нового</button>
       </div>
       <div class="card">
        <h2 style="margin-bottom:6px">Пример и очистка</h2>
@@ -1058,6 +1070,61 @@ $('#demoToggle').onclick = () => { setDemo(!isDemo()); if (isDemo()) location.ha
 $('#cur').oninput = e => { st.currency = e.target.value.trim(); save(); renderAll(false); };
 $('#bud').oninput = e => { st.budget = num(e.target.value); save(); renderHome(); };
 
+/* ---------- versions ---------- */
+const APP_VERSION = '2.0';
+const CHANGELOG = [
+  {v:'2.0', title:'Сканирование чеков и новое название', items:[
+    ['Сканирование QR-кода с чека', 'При добавлении покупки нажмите «Сканировать QR-код с чека» — магазин, дата, продукты и цены заполнятся сами. Работает с чеками ОФД «Казахтелеком».'],
+    ['Новое название — «Закуп»', 'Подпись под иконкой на телефоне может смениться не сразу.'],
+    ['Номер версии и история изменений', 'Их видно в разделе «Настройки», там же можно снова открыть это окно.']]},
+  {v:'1.2', title:'Приложение для телефона', items:[
+    ['Установка на главный экран', 'Открывается как отдельное приложение, без адресной строки.'],
+    ['Работа без интернета', 'Записи можно добавлять и смотреть офлайн.'],
+    ['Резервная копия через «Поделиться»', 'Файл копии можно сразу отправить в мессенджер или сохранить.']]},
+  {v:'1.1', title:'Новый дизайн', items:[
+    ['Понятный первый экран и пример с данными', 'Сразу видно, с чего начать.'],
+    ['Бюджет на месяц', 'На главной видно, сколько осталось.'],
+    ['Отчёты по категориям и магазинам', '']]},
+  {v:'1.0', title:'Первая версия', items:[
+    ['Учёт покупок в тенге', 'Магазин, продукты и цены — или только сумма чека.'],
+    ['История и цены', 'Видно, что подорожало или подешевело.']]},
+];
+const VKEY = 'produkty.seenVersion';
+const vcmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i]||0) - (y[i]||0); if (d) return d; } return 0; };
+function wnBlock(e){
+  return `<ul class="wn-list">${e.items.map(([t, d]) => `<li><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</li>`).join('')}</ul>`;
+}
+function whatsNew(since){
+  const fresh = CHANGELOG.filter(e => since == null || vcmp(e.v, since) > 0);
+  const older = since == null ? [] : CHANGELOG.filter(e => vcmp(e.v, since) <= 0);
+  const head = since == null ? CHANGELOG[0] : fresh[0];
+  const rest = (since == null ? CHANGELOG.slice(1) : fresh.slice(1));
+  $('#dlgIn').innerHTML = `<div><span class="wn-ver">Версия ${esc(head.v)}</span><h2>${since == null ? 'Что нового' : 'Приложение обновилось'}</h2>${since == null ? '' : `<p class="hint" style="margin-top:4px">${esc(head.title)}</p>`}</div>
+    ${since == null ? `<p class="hint">${esc(head.title)}</p>` : ''}${wnBlock(head)}
+    ${rest.map(e => `<div class="wn-old"><h3>Версия ${esc(e.v)} · ${esc(e.title)}</h3>${wnBlock(e)}</div>`).join('')}
+    <div class="acts">${older.length ? '<button class="btn" data-all>Все версии</button>' : ''}<button class="btn pri" data-yes>Понятно</button></div>`;
+  const d = $('#dlg');
+  d.onclick = e => {
+    if (e.target.closest('[data-all]')) { whatsNew(null); return; }
+    if (e.target.closest('[data-yes]') || e.target === d) d.close();
+  };
+  d.onkeydown = null;
+  try { d.showModal(); } catch(e) { d.setAttribute('open',''); }
+}
+function checkVersion(){
+  let seen = null; try { seen = localStorage.getItem(VKEY); } catch(e) { return; }
+  const save = () => { try { localStorage.setItem(VKEY, APP_VERSION); } catch(e){} };
+  if (seen === APP_VERSION) return;
+  if (seen == null) {
+    // До версии 2.0 номер не сохранялся: у тех, у кого уже есть записи, стояла версия 1.2.
+    let old = false; try { old = real().length > 0 || localStorage.getItem('produkty.noinstall') != null; } catch(e){}
+    if (!old) { save(); return; }
+    seen = '1.2';
+  }
+  save();
+  if (vcmp(APP_VERSION, seen) > 0) setTimeout(() => { if (!$('#dlg').open && !$('#sheet').open && !$('#scan').open) whatsNew(seen); }, 400);
+}
+
 /* ---------- dialogs ---------- */
 function ask(text, fn, yes = 'Да', no = 'Отмена', danger){
   $('#dlgIn').innerHTML = `<p style="font-size:17px">${esc(text)}</p><div class="acts"><button class="btn" data-no>${esc(no)}</button><button class="btn pri" data-yes style="${danger?'background:var(--bad);border-color:var(--bad)':''}">${esc(yes)}</button></div>`;
@@ -1096,6 +1163,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.act === 'demo-on') { setDemo(true); toast('Это пример. Выйти из него можно кнопкой вверху.'); }
   else if (b.dataset.act === 'demo-off') { setDemo(false); }
   else if (b.dataset.act === 'budget') budgetDialog();
+  else if (b.dataset.act === 'whatsnew') whatsNew(null);
 });
 
 /* ---------- routing ---------- */
@@ -1112,6 +1180,7 @@ function route(){
   scrollTo(0,0);
 }
 function renderData(){
+  $('#verline').textContent = `Закуп, версия ${APP_VERSION}`;
   $('#cur').value = st.currency || '';
   if (document.activeElement !== $('#bud')) $('#bud').value = num(st.budget) ? String(num(st.budget)) : '';
   const n = real().length;
@@ -1130,6 +1199,7 @@ function start(hot){
   if (d && d.form && Array.isArray(d.form.items)) { form = {...blankForm(), ...d.form}; if (form.editId && !st.purchases.some(p=>p.id===form.editId)) form.editId = null; backTo = d.backTo || 'home'; }
   else form = blankForm();
   renderForm(); renderAll(); route();
+  checkVersion();
 }
 /* ---------- installable app ---------- */
 let installEvt = null;
