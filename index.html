@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Учёт продуктов</title>
+<title>Закуп — учёт продуктов</title>
 <meta name="claude:search" content="Приложение для учёта покупок продуктов: записываете магазин, продукты и цены или только сумму чека, а приложение считает расходы за месяц, сравнивает с бюджетом и показывает, как меняются цены. Есть главная со сводкой, история покупок, отчёты по категориям и магазинам и список цен. Данные хранятся локально на каждом устройстве. Похоже на домашний бюджет или трекер расходов на еду.">
 <meta name="theme-color" content="#1f4d36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Продукты">
+<meta name="apple-mobile-web-app-title" content="Закуп">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" type="image/png">
@@ -314,7 +314,7 @@ body[data-s=add] .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 <body data-s="home">
 <div class="app">
  <aside class="side">
-  <a class="logo" href="#home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/></svg></i>Продукты</a>
+  <a class="logo" href="#home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/></svg></i>Закуп</a>
   <a class="btn pri" href="#add" data-new><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Добавить покупку</a>
   <nav aria-label="Разделы" id="sidenav"></nav>
   <p class="foot">Данные хранятся только на этом устройстве.</p>
@@ -322,7 +322,7 @@ body[data-s=add] .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 
  <div>
   <header class="appbar">
-   <a class="logo" href="#home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/></svg></i>Продукты</a>
+   <a class="logo" href="#home"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5z"/><path d="M8 9l4-6 4 6"/></svg></i>Закуп</a>
    <a class="icon-btn" href="#data" aria-label="Настройки и данные"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
   </header>
 
@@ -545,8 +545,8 @@ function renderHome(){
   const el = $('#s-home');
   if (!st.purchases.length) {
     el.innerHTML = `<div class="welcome">${installCard()}${BASKET}
-      <h1>Учёт покупок продуктов</h1>
-      <p>Записывайте, что купили и сколько заплатили. Приложение посчитает расходы за месяц и покажет, как меняются цены.</p>
+      <h1>Закуп</h1>
+      <p>Учёт покупок продуктов. Записывайте, что купили и сколько заплатили. Приложение посчитает расходы за месяц и покажет, как меняются цены.</p>
       <ol class="steps">
        <li><b>1</b><div><strong>Запишите покупку</strong><span>Магазин и продукты с ценами — или просто сумму чека, если некогда.</span></div></li>
        <li><b>2</b><div><strong>Смотрите итоги месяца</strong><span>Сколько потрачено, на какие категории и укладываетесь ли в бюджет.</span></div></li>
@@ -1022,11 +1022,11 @@ try { window.claude?.use?.('downloads')?.then(x => { dl = x; }).catch(()=>{}); }
 const backupText = () => JSON.stringify({v:1, currency:st.currency, budget:st.budget||0, purchases: real(), exported: new Date().toISOString()}, null, 1);
 $('#exp').onclick = async () => {
   if (!real().length) { toast('Пока нечего сохранять'); return; }
-  const name = `produkty-${today()}.json`, data = backupText();
+  const name = `zakup-${today()}.json`, data = backupText();
   if (dl) { try { await dl.save({filename:name, data}); toast('Файл сохранён'); } catch(e) { toast('Файл не сохранён. Попробуйте «Скопировать текстом».'); } return; }
   try {
     const file = new File([data], name, {type:'application/json'});
-    if (navigator.canShare && navigator.canShare({files:[file]}) && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { await navigator.share({files:[file], title:'Копия: учёт продуктов'}); return; }
+    if (navigator.canShare && navigator.canShare({files:[file]}) && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) { await navigator.share({files:[file], title:'Копия: Закуп'}); return; }
   } catch(e) { if (e && e.name === 'AbortError') return; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download = name; document.body.append(a); a.click(); a.remove(); toast('Файл скачивается'); }
   catch(e) { toast('Скачивание недоступно. Используйте «Скопировать текстом».'); }
